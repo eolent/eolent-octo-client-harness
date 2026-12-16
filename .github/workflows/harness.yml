@@ -1,0 +1,26 @@
+name: Harness
+
+# The scripts, the fake supplier, the allow-list proxy and the leak check: their own tests, without an agent, a supplier or the key.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: harness scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tests
+        run: agent/test/harness.test.sh
+      - name: No client of any kind in the repository
+        # The oracle is the fake supplier and the suites; a client (C#, a project file) would be an answer the agent could read.
+        run: |
+          if git ls-files | grep -E '\.(cs|csproj|sln|slnx|kt|java)$'; then echo "::error::code of a client is not kept in the harness"; exit 1; fi

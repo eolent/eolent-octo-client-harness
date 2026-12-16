@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Refuses a commit whose files hold the sandbox key (git config core.hooksPath agent/hooks). Without the key on this machine it warns and lets
+# the commit through: CI runs the same check with the key on every pull request.
+root="$(git rev-parse --show-toplevel)"
+python3 "$root/agent/lib/leak_check.py" --staged
+code=$?
+if [[ $code -eq 2 ]]; then echo "pre-commit: the leak check had no key to look for; CI checks again"; exit 0; fi
+exit $code

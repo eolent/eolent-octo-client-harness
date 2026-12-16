@@ -38,6 +38,13 @@ s = open(p, encoding="utf-8").read()
 open(p, "w", encoding="utf-8").write(s.replace(old, new))
 PY
 done)
+# The SDK that the commit's global.json pins, in .cache/dotnet (Microsoft's install script; the machine's SDKs are not touched).
+sdk="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk"]["version"])' "$src/global.json")"
+if [[ ! -x "$cache/dotnet/dotnet" ]] || ! "$cache/dotnet/dotnet" --list-sdks | grep -q "^$sdk "; then
+  curl -sSfL https://dot.net/v1/dotnet-install.sh -o "$cache/dotnet-install.sh"
+  bash "$cache/dotnet-install.sh" --version "$sdk" --install-dir "$cache/dotnet" >/dev/null
+fi
+export DOTNET_ROOT="$cache/dotnet" PATH="$cache/dotnet:$PATH"
 export DOTNET_CLI_HOME="$cache/home" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
 (cd "$src" && dotnet restore Eolent.sln >"$cache/pack.log" 2>&1 \
   && dotnet build Eolent.sln --no-restore -c Release -p:EolentHubPath="$cache/hub" >>"$cache/pack.log" 2>&1 \
@@ -46,9 +53,10 @@ for t in "$src"/templates/*/; do dotnet new install "$t" >/dev/null; done
 (cd "$(mktemp -d)" && dotnet tool install Eolent.Cli --tool-path "$cache/tools" --add-source "$cache/feed" --version "$version" >/dev/null)
 cat > "$cache/eolent-env.sh" <<ENV
 # Source this: the Eolent tools, the feed and the .NET home of the build.
+export DOTNET_ROOT="$cache/dotnet"
 export DOTNET_CLI_HOME="$cache/home" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
 export RestoreAdditionalProjectSources="$cache/feed"
-export PATH="$cache/tools:\$PATH"
+export PATH="$cache/tools:$cache/dotnet:\$PATH"
 export EOLENT_FROM=source EOLENT_VERSION="$version" EOLENT_COMMIT="$ref" EOLENT_HUB_COMMIT="$hubref"
 ENV
 echo "source $ref $suffix" > "$cache/eolent.built"

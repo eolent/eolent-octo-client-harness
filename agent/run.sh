@@ -38,7 +38,7 @@ if [[ "${EOLENT_FROM:-published}" == source ]]; then
   source "$root/.cache/eolent-env.sh"
   version="$EOLENT_VERSION"
   mkdir -p "$base/tools" && ln -sf "$root/.cache/tools/eolent" "$base/tools/eolent"
-  source_env=(DOTNET_CLI_HOME="$DOTNET_CLI_HOME" RestoreAdditionalProjectSources="$RestoreAdditionalProjectSources")
+  source_env=(DOTNET_ROOT="$DOTNET_ROOT" DOTNET_CLI_HOME="$DOTNET_CLI_HOME" RestoreAdditionalProjectSources="$RestoreAdditionalProjectSources")
 else
   dotnet tool install Eolent.Cli --version "$version" --tool-path "$base/tools" >/dev/null
 fi

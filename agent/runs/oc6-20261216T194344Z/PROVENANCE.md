@@ -1,5 +1,7 @@
 # Provenance of run oc6-20261216T194344Z
 
+> **Deviation from the brief.** The brief says not to read the source of the `oracle` and `fake-supplier` commands. At the start, the agent ran `oracle --help`. The oracle had no help option then, so this started a recorded run that failed at startup. While checking why, the agent printed the first 60 lines of `bin/oracle`, a link to `agent/oracle.sh`: its usage comment and its argument handling. The agent said so itself in NOTES.md and final-message.md. It did not read the Hurl files or the fake supplier. Those 60 lines name the suite files and the environment the oracle uses, not what the suites check. So the findings stand, read with this in mind. Since this run, `oracle --help` prints the usage and runs nothing.
+
 - Stage: oc6
 - Started: 2026-12-16T19:43:52Z
 - Client: 2.1.341 (Claude Code), print mode, settings of the user off (--setting-sources project), skills off, memory off
@@ -15,3 +17,5 @@
 ## Checked after the run
 
 The oracle was run again by hand on the finished work folder, outside the agent's session: the contract suite (`products`, `products-failures`, `availability`, `bookings`, `bookings-failures`: 5 files, 102 requests) passed, and so did `web` (`npm ci`, typecheck, tests, build) with the kit served again from the same pack. The application is in eolent-dotnet-octo-client, commit "Stage OC6".
+
+The network audit's flags were checked against the transcript: the Bash commands that name the supplier's host write it into files (`dev/connect.sh`, the module's `AGENTS.md`). None of them calls it with curl, hurl or another client.

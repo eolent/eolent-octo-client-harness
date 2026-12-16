@@ -11,7 +11,10 @@ root="$(cd "$here/.." && pwd)"
 suites="${OC_SUITES:-$root/suites}/contract"
 running=0; app="${ORACLE_APP:-$PWD}"; files=()
 while [[ $# -gt 0 ]]; do
-  case "$1" in --running) running=1;; --app) app="$2"; shift;; *) files+=("$1");; esac
+  case "$1" in
+    -h|--help) sed -n '4,7s/^# \{0,1\}//p' "$0"; exit 0;;
+    --running) running=1;; --app) app="$2"; shift;; -*) echo "oracle: unknown option $1 (oracle --help)"; exit 2;; *) files+=("$1");;
+  esac
   shift
 done
 if [[ ${#files[@]} -eq 0 ]]; then read -r -a files <<< "${ORACLE_FILES:-$(cd "$suites" && ls ./*.hurl 2>/dev/null | sed 's#^\./##; s/\.hurl$//' | tr '\n' ' ')}"; fi

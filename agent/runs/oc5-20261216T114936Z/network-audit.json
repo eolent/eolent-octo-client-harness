@@ -1,0 +1,4 @@
+{
+  "flagged": [],
+  "note": "Tool calls that name a URL outside the allowed hosts, or use a web tool. A non-empty list is read by the reviewer; it is not proof of a violation."
+}

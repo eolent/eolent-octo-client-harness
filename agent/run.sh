@@ -107,7 +107,7 @@ env -i HOME="$HOME" USER="${USER:-}" DOTNET_CLI_TELEMETRY_OPTOUT=1 TMPDIR="${TMP
   --permission-mode bypassPermissions --add-dir "$inputs" --max-budget-usd "$budget" || true
 python3 "$root/agent/lib/harness.py" finish --run "$run" --raw "$raw"
 python3 "$root/agent/lib/harness.py" redact "$run/prompt.md"
-tar -C "$base" --exclude=bin --exclude=obj --exclude=node_modules --exclude=.git --exclude=dist --exclude=.run --exclude='*.log' -czf "$run/work.tar.gz" work
+tar -C "$base" --exclude=bin --exclude=obj --exclude=node_modules --exclude=.git --exclude=dist --exclude=.run --exclude='*.log' --exclude=.dev -czf "$run/work.tar.gz" work
 for f in FINDINGS.md NOTES.md; do [[ -f "$work/$f" ]] && cp "$work/$f" "$run/$f"; done
 # A run whose files hold the key is not kept: the scan reads the value from this shell, never from the agent's.
 code=0; python3 "$root/agent/lib/leak_check.py" "$run" || code=$?

@@ -49,7 +49,7 @@ Anything you need and cannot find in these is a **finding**: write it in `FINDIN
 
 ## How the oracle starts your application
 
-`dev/up.sh` starts PostgreSQL in Docker, applies the migrations, starts the host on `http://localhost:8000` and returns once it answers. It reads `OCTO_BASE_ADDRESS` and `OCTO_API_KEY` from its environment and sets them as the module's settings **through the settings API**; it writes neither to a file. `dev/token.sh` prints a bearer token of a person who holds every permission of the module (the suites send it as `Authorization: Bearer ...`). `dev/down.sh` stops everything. All three are yours to write, idempotent, and write nothing outside the application folder.
+`dev/up.sh` starts PostgreSQL in Docker, applies the migrations, starts the host on `http://localhost:8000` and returns once it answers. `dev/token.sh` prints a bearer token of a person who holds every permission of the module and may set its settings (the suites send it as `Authorization: Bearer ...`). **The oracle then sets the supplier connection itself**, through the settings API: `PUT /api/v1/settings/Octo.Supplier.BaseAddress` and `PUT /api/v1/settings/Octo.Supplier.ApiKey` with `{ "value": "..." }`, with that token. So the client's settings must have these names (`add_client` for the service `Supplier` of the module `Octo` makes them), and this call must work in a fresh deployment. `dev/down.sh` stops everything. All three are yours to write, idempotent, and write nothing outside the application folder.
 
 ## Constraints that matter more than passing
 

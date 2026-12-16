@@ -37,6 +37,11 @@ jobs:
           dir="$RUNNER_TEMP/pr"; mkdir -p "$dir/files"
           gh api "repos/$REPO/pulls/$PR" --jq '.title + "\n" + (.body // "")' > "$dir/description.txt"
           gh api --paginate "repos/$REPO/pulls/$PR/commits" --jq '.[] | .commit.message + "\n" + .commit.author.name + " " + .commit.author.email' > "$dir/commits.txt"
+          # every commit's own patch: a value added in one commit and removed in a later one is in no final file
+          mkdir -p "$dir/patches"
+          for c in $(gh api --paginate "repos/$REPO/pulls/$PR/commits" --jq '.[].sha'); do
+            gh api -H "Accept: application/vnd.github.patch" "repos/$REPO/commits/$c" > "$dir/patches/$c.patch"
+          done
           gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | select(.status != "removed") | .filename' > "$dir/names.txt"
           while IFS= read -r name; do
             mkdir -p "$dir/files/$(dirname "$name")"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The contract suite: starts the fake supplier and the application (dev/up.sh with OCTO_BASE_ADDRESS pointing at the fake), runs the
+# The contract suite: starts the fake supplier and the application (dev/up.sh), points the application at the fake (agent/lib/set-supplier.sh), runs the
 # Hurl files against it, stops both, and records the run. No key of a real supplier is used or needed.
 # Usage: oracle [--running] [--app <folder>] [file ...]   (file: a name under suites/contract without .hurl; none: the stage's files)
 # Environment: ORACLE_APP (the application, default the current folder), ORACLE_FILES (the stage's files), ORACLE_LOG (jsonl to append to),
@@ -27,12 +27,14 @@ trap cleanup EXIT
 for _ in $(seq 50); do curl -sf "$fake/__fake/log" >/dev/null 2>&1 && break; sleep 0.1; done
 
 if [[ $running -eq 0 ]]; then
-  if ! (cd "$app" && OCTO_BASE_ADDRESS="$fake" OCTO_API_KEY="fake-key" bash dev/up.sh); then echo "oracle: dev/up.sh failed"; status=startup-failed; fi
+  if ! (cd "$app" && bash dev/up.sh); then echo "oracle: dev/up.sh failed"; status=startup-failed; fi
 fi
 if [[ -z "$status" ]]; then
   token="$(cd "$app" && bash dev/token.sh 2>/dev/null)"
   if [[ -z "$token" ]]; then
     echo "oracle: dev/token.sh printed no token"; status=startup-failed
+  elif ! SUPPLIER_KEY=fake-key "$root/agent/lib/set-supplier.sh" "$HOST" "$token" "$fake"; then
+    status=startup-failed
   else
     paths=(); for f in "${files[@]}"; do paths+=("$suites/${f%.hurl}.hurl"); done
     hurl --test --jobs 1 --error-format long --variable "host=$HOST" --variable "fake=$fake" --secret "token=$token" \

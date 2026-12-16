@@ -43,7 +43,6 @@ def look_archive(data: bytes, where: str, needle: bytes):
 def look_path(path: str, needle: bytes):
     if os.path.isdir(path):
         for d, dirs, files in os.walk(path):
-            dirs[:] = [x for x in dirs if x not in (".git", "node_modules")]
             for f in files:
                 look_path(os.path.join(d, f), needle)
         return

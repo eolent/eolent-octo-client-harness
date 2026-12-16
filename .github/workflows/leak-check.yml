@@ -17,7 +17,9 @@ jobs:
   leak:
     name: leak check
     runs-on: ubuntu-24.04
-    environment: octo-sandbox
+    # GitHub checks an environment's branch rule against the pull request's head branch for pull_request_target, so the scan of a
+    # pull request uses leak-scan (no branch rule, the same secret); this job never runs the pull request's code, it reads it through the API.
+    environment: ${{ github.event_name == 'push' && 'octo-sandbox' || 'leak-scan' }}
     steps:
       - uses: actions/checkout@v4
         with:

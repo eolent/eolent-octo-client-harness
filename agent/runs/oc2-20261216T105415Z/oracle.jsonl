@@ -1,0 +1,5 @@
+{"at": "2026-12-16T12:03:42+0100", "files": ["products", "products-failures"], "status": "startup-failed", "seconds": 3}
+{"at": "2026-12-16T12:04:08+0100", "files": ["products", "products-failures"], "status": "red", "seconds": 8, "executed": 2, "succeeded": 0, "failed": 2}
+{"at": "2026-12-16T12:04:56+0100", "files": ["products", "products-failures"], "status": "red", "seconds": 9, "executed": 2, "succeeded": 1, "failed": 1}
+{"at": "2026-12-16T12:07:28+0100", "files": ["products", "products-failures"], "status": "red", "seconds": 8, "executed": 2, "succeeded": 1, "failed": 1}
+{"at": "2026-12-16T12:11:17+0100", "files": ["products", "products-failures"], "status": "green", "executed": 2, "succeeded": 2, "failed": 0, "by": "reviewer, fixed suites"}

@@ -20,7 +20,7 @@ fake_port="${FAKE_PORT:-8099}"
 fake="http://127.0.0.1:$fake_port"
 start=$(date +%s); status=""; out="$(mktemp)"
 
-node "$root/fake-supplier/server.mjs" --port "$fake_port" > "$out.fake" 2>&1 &
+PAGE_SIZE="${FAKE_PAGE_SIZE:-2}" node "$root/fake-supplier/server.mjs" --port "$fake_port" > "$out.fake" 2>&1 &
 fake_pid=$!
 cleanup() { kill "$fake_pid" 2>/dev/null || true; [[ $running -eq 1 ]] || (cd "$app" && bash dev/down.sh) >/dev/null 2>&1; rm -f "$out" "$out.fake"; }
 trap cleanup EXIT

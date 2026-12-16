@@ -29,8 +29,19 @@ work="$base/work"; inputs="$base/inputs"
 mkdir -p "$run" "$raw" "$work" "$base/bin"
 
 "$root/build/fetch-inputs.sh" "$inputs"
-# The Eolent tool of the pinned version, installed into the run's folder (not the machine's tools).
-dotnet tool install Eolent.Cli --version "$version" --tool-path "$base/tools" >/dev/null
+# EOLENT_FROM=published (default): the tool of build/eolent-version.txt from nuget.org, installed into the run's folder.
+# EOLENT_FROM=source: build/pack-eolent.sh builds the commit of build/eolent-dotnet-ref.txt with a version of its own, with its feed and templates.
+source_env=()
+if [[ "${EOLENT_FROM:-published}" == source ]]; then
+  "$root/build/pack-eolent.sh" ${EOLENT_SUFFIX:+--suffix "$EOLENT_SUFFIX"}
+  # shellcheck disable=SC1091
+  source "$root/.cache/eolent-env.sh"
+  version="$EOLENT_VERSION"
+  mkdir -p "$base/tools" && ln -sf "$root/.cache/tools/eolent" "$base/tools/eolent"
+  source_env=(DOTNET_ROOT="$DOTNET_ROOT" DOTNET_CLI_HOME="$DOTNET_CLI_HOME" RestoreAdditionalProjectSources="$RestoreAdditionalProjectSources")
+else
+  dotnet tool install Eolent.Cli --version "$version" --tool-path "$base/tools" >/dev/null
+fi
 if [[ "$stage" != oc2 ]]; then
   app="${APP_DIR:-$root/../eolent-dotnet-octo-client}"
   [[ -d "$app" ]] || { echo "No application folder $app: set APP_DIR."; exit 1; }
@@ -41,7 +52,7 @@ ln -sf "$root/fake-supplier/fake-supplier.sh" "$base/bin/fake-supplier"
 
 files="$(cat "$root/agent/stages/$stage.files" 2>/dev/null | tr '\n' ' ')"
 printf '{ "mcpServers": { "eolent": { "command": "%s", "args": ["mcp"] } } }\n' "$base/tools/eolent" > "$base/mcp.json"
-{ echo "INPUTS: $inputs"; echo "STAGE: $stage"; echo "ORACLE FILES: $files"; echo; cat "$root/agent/brief.md"; echo; cat "$root/agent/stages/$stage.md"; } > "$run/prompt.md"
+{ echo "INPUTS: $inputs"; echo "STAGE: $stage"; echo "ORACLE FILES: $files"; [[ "${EOLENT_FROM:-}" == source ]] && echo "EOLENT: $EOLENT_VERSION, built from an unreleased commit into a local package feed (already configured); it is not on nuget.org, and other Eolent versions in the NuGet cache are not the one you use."; echo; cat "$root/agent/brief.md"; echo; cat "$root/agent/stages/$stage.md"; } > "$run/prompt.md"
 
 # The allow-list proxy, logged into the run's folder.
 proxy_log="$run/network.jsonl"; : > "$proxy_log"
@@ -59,7 +70,7 @@ proxy_port="$(sed -n 's/^listening //p' "$raw/proxy.out")"
   echo "- Started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "- Client: $("$claude" --version 2>&1 | head -n 1), print mode, settings of the user off (--setting-sources project), skills off, memory off"
   echo "- Model: $model (budget limit $budget USD, wall-clock limit $timeout s)"
-  echo "- Eolent: $version from nuget.org and npm"
+  if [[ "${EOLENT_FROM:-published}" == source ]]; then echo "- Packages: source"; echo "- Eolent: $version, eolent-dotnet commit $EOLENT_COMMIT, hub documents commit $EOLENT_HUB_COMMIT (build/pack-eolent.sh)"; else echo "- Packages: published"; echo "- Eolent: $version from nuget.org and npm"; fi
   echo "- Inputs: build/inputs.txt of the repository commit below (each file's SHA-256 checked)"
   echo "- Repository commit the run started from: $(git -C "$root" rev-parse HEAD 2>/dev/null || echo none)"
   echo "- Tools offered: Bash, Read, Write, Edit, Glob, Grep, and the MCP server eolent (stdio, eolent mcp)"
@@ -76,7 +87,7 @@ env -i HOME="$HOME" USER="${USER:-}" DOTNET_CLI_TELEMETRY_OPTOUT=1 TMPDIR="${TMP
   https_proxy="http://127.0.0.1:$proxy_port" http_proxy="http://127.0.0.1:$proxy_port" \
   NO_PROXY="localhost,127.0.0.1,::1" no_proxy="localhost,127.0.0.1,::1" \
   ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}" CLAUDE_CODE_OAUTH_TOKEN="${CLAUDE_CODE_OAUTH_TOKEN:-}" \
-  CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 DISABLE_TELEMETRY=1 \
+  CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 DISABLE_TELEMETRY=1 ${source_env[@]+"${source_env[@]}"} \
   OC_INPUTS="$inputs" ORACLE_APP="$work" ORACLE_LOG="$run/oracle.jsonl" ORACLE_FILES="$files" OC_SUITES="$root/suites" \
   python3 "$root/agent/lib/harness.py" drive --raw "$raw" --cwd "$work" --timeout "$timeout" -- \
   "$claude" -p "$(cat "$run/prompt.md")" --model "$model" --output-format stream-json --verbose \
@@ -84,7 +95,8 @@ env -i HOME="$HOME" USER="${USER:-}" DOTNET_CLI_TELEMETRY_OPTOUT=1 TMPDIR="${TMP
   --tools "Bash,Read,Write,Edit,Glob,Grep" --allowedTools "Bash" "Read" "Write" "Edit" "Glob" "Grep" "mcp__eolent" \
   --permission-mode bypassPermissions --add-dir "$inputs" --max-budget-usd "$budget" || true
 python3 "$root/agent/lib/harness.py" finish --run "$run" --raw "$raw"
-tar -C "$base" --exclude=bin --exclude=obj --exclude=node_modules --exclude=.git --exclude=dist -czf "$run/work.tar.gz" work
+python3 "$root/agent/lib/harness.py" redact "$run/prompt.md"
+tar -C "$base" --exclude=bin --exclude=obj --exclude=node_modules --exclude=.git --exclude=dist --exclude=.run --exclude='*.log' -czf "$run/work.tar.gz" work
 for f in FINDINGS.md NOTES.md; do [[ -f "$work/$f" ]] && cp "$work/$f" "$run/$f"; done
 # A run whose files hold the key is not kept: the scan reads the value from this shell, never from the agent's.
 code=0; python3 "$root/agent/lib/leak_check.py" "$run" || code=$?

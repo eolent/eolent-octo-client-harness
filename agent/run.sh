@@ -34,6 +34,8 @@ mkdir -p "$run" "$raw" "$work" "$base/bin"
 source_env=()
 if [[ "${EOLENT_FROM:-published}" == source ]]; then
   "$root/build/pack-eolent.sh" ${EOLENT_SUFFIX:+--suffix "$EOLENT_SUFFIX"}
+  # the web kit of build/eolent-react-ref.txt with the same version, served by a local registry once the proxy is up (below)
+  "$root/build/pack-kit.sh" ${EOLENT_SUFFIX:+--suffix "$EOLENT_SUFFIX"}
   # shellcheck disable=SC1091
   source "$root/.cache/eolent-env.sh"
   version="$EOLENT_VERSION"
@@ -52,7 +54,7 @@ ln -sf "$root/fake-supplier/fake-supplier.sh" "$base/bin/fake-supplier"
 
 files="$(cat "$root/agent/stages/$stage.files" 2>/dev/null | tr '\n' ' ')"
 printf '{ "mcpServers": { "eolent": { "command": "%s", "args": ["mcp"] } } }\n' "$base/tools/eolent" > "$base/mcp.json"
-{ echo "INPUTS: $inputs"; echo "STAGE: $stage"; echo "ORACLE FILES: $files"; [[ "${EOLENT_FROM:-}" == source ]] && echo "EOLENT: $EOLENT_VERSION, built from an unreleased commit into a local package feed (already configured); it is not on nuget.org, and other Eolent versions in the NuGet cache are not the one you use."; echo; cat "$root/agent/brief.md"; echo; cat "$root/agent/stages/$stage.md"; } > "$run/prompt.md"
+{ echo "INPUTS: $inputs"; echo "STAGE: $stage"; echo "ORACLE FILES: $files"; [[ "${EOLENT_FROM:-}" == source ]] && echo "EOLENT: $EOLENT_VERSION, built from an unreleased commit into a local package feed (already configured); it is not on nuget.org, and other Eolent versions in the NuGet cache are not the one you use. Its web kit (@eolent/*) of the same version comes from a local npm registry that npm is already set to use."; echo; cat "$root/agent/brief.md"; echo; cat "$root/agent/stages/$stage.md"; } > "$run/prompt.md"
 
 # The allow-list proxy, logged into the run's folder.
 proxy_log="$run/network.jsonl"; : > "$proxy_log"
@@ -62,6 +64,15 @@ trap 'kill $proxy_pid 2>/dev/null || true' EXIT
 for _ in $(seq 50); do grep -q '^listening' "$raw/proxy.out" 2>/dev/null && break; sleep 0.1; done
 proxy_port="$(sed -n 's/^listening //p' "$raw/proxy.out")"
 [[ -n "$proxy_port" ]] || { echo "The allow-list proxy did not start."; exit 1; }
+if [[ "${EOLENT_FROM:-published}" == source ]]; then
+  kit_port="${KIT_PORT:-4873}"
+  HTTPS_PROXY="http://127.0.0.1:$proxy_port" "$root/build/serve-kit.sh" "$kit_port" > "$raw/kit.out" 2>&1 &
+  kit_pid=$!
+  trap 'kill $proxy_pid $kit_pid 2>/dev/null || true' EXIT
+  for _ in $(seq 240); do grep -q '^serving' "$raw/kit.out" 2>/dev/null && break; kill -0 $kit_pid 2>/dev/null || break; sleep 0.5; done
+  grep -q '^serving' "$raw/kit.out" || { echo "The local registry of the kit did not start: $raw/kit.out"; exit 1; }
+  source_env+=(NPM_CONFIG_REGISTRY="http://127.0.0.1:$kit_port/")
+fi
 
 {
   echo "# Provenance of run $id"
@@ -70,7 +81,7 @@ proxy_port="$(sed -n 's/^listening //p' "$raw/proxy.out")"
   echo "- Started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "- Client: $("$claude" --version 2>&1 | head -n 1), print mode, settings of the user off (--setting-sources project), skills off, memory off"
   echo "- Model: $model (budget limit $budget USD, wall-clock limit $timeout s)"
-  if [[ "${EOLENT_FROM:-published}" == source ]]; then echo "- Packages: source"; echo "- Eolent: $version, eolent-dotnet commit $EOLENT_COMMIT, hub documents commit $EOLENT_HUB_COMMIT (build/pack-eolent.sh)"; else echo "- Packages: published"; echo "- Eolent: $version from nuget.org and npm"; fi
+  if [[ "${EOLENT_FROM:-published}" == source ]]; then echo "- Packages: source"; echo "- Eolent: $version, eolent-dotnet commit $EOLENT_COMMIT, hub documents commit $EOLENT_HUB_COMMIT (build/pack-eolent.sh); web kit eolent-react commit $(tr -d '[:space:]' < "$root/build/eolent-react-ref.txt") (build/pack-kit.sh, served by build/serve-kit.sh)"; else echo "- Packages: published"; echo "- Eolent: $version from nuget.org and npm"; fi
   echo "- Inputs: build/inputs.txt of the repository commit below (each file's SHA-256 checked)"
   echo "- Repository commit the run started from: $(git -C "$root" rev-parse HEAD 2>/dev/null || echo none)"
   echo "- Tools offered: Bash, Read, Write, Edit, Glob, Grep, and the MCP server eolent (stdio, eolent mcp)"
@@ -82,7 +93,7 @@ echo "None recorded. (A human edit of the application, or a hint to the agent th
 echo "Run $id: working in $work"
 # env -i: the agent starts from a known environment; the key and every other variable of this shell stay out.
 env -i HOME="$HOME" USER="${USER:-}" DOTNET_CLI_TELEMETRY_OPTOUT=1 TMPDIR="${TMPDIR:-/tmp}" LANG="${LANG:-en_US.UTF-8}" TERM=dumb \
-  PATH="$base/bin:$base/tools:$PATH" \
+  PATH="$base/bin:$base/tools:${NODE_HOME:+$NODE_HOME:}$PATH" \
   HTTPS_PROXY="http://127.0.0.1:$proxy_port" HTTP_PROXY="http://127.0.0.1:$proxy_port" \
   https_proxy="http://127.0.0.1:$proxy_port" http_proxy="http://127.0.0.1:$proxy_port" \
   NO_PROXY="localhost,127.0.0.1,::1" no_proxy="localhost,127.0.0.1,::1" \

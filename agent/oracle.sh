@@ -2,6 +2,7 @@
 # The contract suite: starts the fake supplier and the application (dev/up.sh), points the application at the fake (agent/lib/set-supplier.sh), runs the
 # Hurl files against it, stops both, and records the run. No key of a real supplier is used or needed.
 # Usage: oracle [--running] [--app <folder>] [file ...]   (file: a name under suites/contract without .hurl; none: the stage's files)
+#        The file name `web` is not a Hurl file: it runs the web project's own checks (npm ci, typecheck, tests, build) in <app>/web.
 # Environment: ORACLE_APP (the application, default the current folder), ORACLE_FILES (the stage's files), ORACLE_LOG (jsonl to append to),
 #              OC_SUITES (the suites folder), FAKE_PORT (default 8099), HOST (the application, default http://localhost:8000)
 set -uo pipefail
@@ -36,10 +37,23 @@ if [[ -z "$status" ]]; then
   elif ! SUPPLIER_KEY=fake-key "$root/agent/lib/set-supplier.sh" "$HOST" "$token" "$fake"; then
     status=startup-failed
   else
-    paths=(); for f in "${files[@]}"; do paths+=("$suites/${f%.hurl}.hurl"); done
-    hurl --test --jobs 1 --error-format long --variable "host=$HOST" --variable "fake=$fake" --secret "token=$token" \
-      --variable "uid=$(date +%s)$$" "${paths[@]}" > "$out" 2>&1
-    code=$?
+    paths=(); web=0; for f in "${files[@]}"; do if [[ "$f" == web ]]; then web=1; else paths+=("$suites/${f%.hurl}.hurl"); fi; done
+    code=0
+    if [[ ${#paths[@]} -gt 0 ]]; then
+      hurl --test --jobs 1 --error-format long --variable "host=$HOST" --variable "fake=$fake" --secret "token=$token" \
+        --variable "uid=$(date +%s)$$" "${paths[@]}" > "$out" 2>&1
+      code=$?
+    fi
+    if [[ $web -eq 1 ]]; then
+      if [[ ! -f "$app/web/package.json" ]]; then
+        echo "oracle: web: there is no web project (web/package.json)" >> "$out"; code=1
+      elif ! (cd "$app/web" && npm ci --no-audit --no-fund && npm run typecheck && npm test && npm run build) >> "$out.web" 2>&1; then
+        { echo "oracle: web: the web project's checks failed (npm ci, typecheck, test, build):"; tail -n 60 "$out.web"; } >> "$out"; code=1
+      else
+        echo "oracle: web: npm ci, typecheck, tests and build passed" >> "$out"
+      fi
+      rm -f "$out.web"
+    fi
     status=$([[ $code -eq 0 ]] && echo green || echo red)
     cat "$out"
   fi

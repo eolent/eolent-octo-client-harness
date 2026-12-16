@@ -1,0 +1,17 @@
+# The OCTO documentation a run reads: <name> <SHA-256> <address>. Fetched at run time into INPUTS by build/fetch-inputs.sh, never committed (it is Ventrata's text).
+# Pinned 2026-12-16. A page that changed refuses the run until it is pinned again (build/fetch-inputs.sh --pin) and the change is read.
+docs/readme.md b1f45d2c68a32a9deebe257524f496ed5ead6274f3eee5ffe41a68c4d154afdb https://docs.ventrata.com/readme.md
+docs/getting-started_steps-to-integrate.md 66ddb6d52c5d5df6542ee27b7cd63a1e1fbcbe2e03e99121f7cbfc7286cc68b5 https://docs.ventrata.com/getting-started/steps-to-integrate.md
+docs/getting-started_glossary-of-terms.md 1cb2d6fcbb4d68088aa66046087b8fffe57c4cf827365eb2d24adef01a03649a https://docs.ventrata.com/getting-started/glossary-of-terms.md
+docs/getting-started_getting-started.md d6fc5a98e78324e545726e53d00c5473efa2a2463b63cd7b94ef7d57e3e9be90 https://docs.ventrata.com/getting-started/getting-started.md
+docs/getting-started_test-credentials.md 9c707d8539c10b49b0e3b0c583202689152bcf27c02749b11e5e369187c7ed78 https://docs.ventrata.com/getting-started/test-credentials.md
+docs/getting-started_headers.md a177b9c35c1317da5944950d76a15a13d99f0069ba96640c2994ccbd8d89cf3f https://docs.ventrata.com/getting-started/headers.md
+docs/getting-started_errors.md 75a25129fb66c240f4c2023371600d79b721123451fc20c18ffc697e2cbef509 https://docs.ventrata.com/getting-started/errors.md
+docs/getting-started_pagination.md a921519a10cb5f999e4afad304a7568fed55f18021b5a45134f778c3203bd199 https://docs.ventrata.com/getting-started/pagination.md
+docs/getting-started_localization.md 4410f631a0235f77c5efaf4540320019e0b3248a4e06f3a77596511280bcad8f https://docs.ventrata.com/getting-started/localization.md
+docs/getting-started_request-capabilities.md ae794b9dc46a611e04a5fbc36ca0da3351990817eb9b79966685837e779f238b https://docs.ventrata.com/getting-started/request-capabilities.md
+docs/octo-core_products.md 5191d0c9343fac91281fccdd05d7a0f0959a83c852f06702f9d6ff3cecbb9234 https://docs.ventrata.com/octo-core/products.md
+docs/octo-core_availability.md d9e5fc629797998e327594ba1c4f6da8e9009bd35814bc7107b5e8dbfb590614 https://docs.ventrata.com/octo-core/availability.md
+docs/octo-core_bookings.md 1b08622d9fa222f103ac8d3110fdd7cdec87f15df811ddbc3660e3b5396eea77 https://docs.ventrata.com/octo-core/bookings.md
+docs/capabilities_pricing.md bde3c1b76a317b961aaba53a3f928cb58824666caf72595f82a8d2c5cca2e6f7 https://docs.ventrata.com/capabilities/pricing.md
+openapi.yaml d7bec97a0a90927782559758929a0734c785c3054eacd76b3425acad972efa38 https://221588849-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2F-M7bgGIyO7QYNOfUMfxh%2Fuploads%2Fgit-blob-fa2d8cb1d7297d352c2639e6c4c6a990f2add6d7%2Fopenapi.yaml?alt=media

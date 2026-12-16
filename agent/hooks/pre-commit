@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Refuses a commit whose files hold the sandbox key (git config core.hooksPath agent/hooks). Without the key on this machine it refuses too:
+# LEAK_CHECK_SKIP=1 commits anyway, on purpose (CI checks every pull request with the key).
+root="$(git rev-parse --show-toplevel)"
+python3 "$root/agent/lib/leak_check.py" --staged
+code=$?
+if [[ $code -eq 2 ]]; then
+  if [[ "${LEAK_CHECK_SKIP:-}" == 1 ]]; then echo "pre-commit: not checked (LEAK_CHECK_SKIP=1); CI checks the pull request"; exit 0; fi
+  echo "pre-commit: no key to check against; set OCTO_API_KEY_FILE, or commit with LEAK_CHECK_SKIP=1 (CI checks the pull request)"; exit 1
+fi
+exit $code

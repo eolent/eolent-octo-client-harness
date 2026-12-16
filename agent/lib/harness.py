@@ -31,7 +31,6 @@ def account_names():
 
 def redact_account(text: str) -> str:
     """Only what identifies the machine: the home folder and the account names."""
-    text = text.replace(HOME, "~")
     # the machine's temporary folder (macOS /var/folders/<x>/<y>/T, with or without /private) names the machine too
     text = re.sub(r"(?:/private)?/var/folders/[^/\s\"']+/[^/\s\"']+/T/+", "$TMPDIR/", text)
     # the harness's own folder (its .cache holds the source build) and a per-user temporary folder such as /private/tmp/claude-<uid>
@@ -42,6 +41,8 @@ def redact_account(text: str) -> str:
     tmp = os.environ.get("TMPDIR", "").rstrip("/")
     if len(tmp) > 4 and tmp not in ("/tmp", "/var/tmp"):
         text = text.replace(tmp + "/", "$TMPDIR/")
+    # the home folder last: the harness may lie under it (a CI runner's /home/runner/work/...), and its own name comes first
+    text = text.replace(HOME, "~")
     for name in account_names():
         # whole words only: an account called "claude" must not turn "Claude Code" or a model id into "user"; a path such as
         # -Users-<name>- or /home/<name>/ is still covered (the hyphen and the slash are not letters or digits)

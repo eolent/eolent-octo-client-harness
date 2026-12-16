@@ -26,7 +26,7 @@ grep -q "$(sum "$t/site/one.md")" "$t/repo/build/inputs.txt" || fail "--pin did 
 node --test "$root/agent/test/allow-proxy.test.mjs" >/dev/null || fail "allow-list proxy tests"
 python3 "$root/agent/test/leak_check.test.py" >/dev/null 2>&1 || fail "leak check tests"
 # the run files are redacted: the machine's temporary folder goes, the rest stays
-printf 'INPUTS: /private/var/folders/ab/c_d123/T//octo-oc2-1/inputs\nClaude Code at /var/folders/ab/c_d123/T/x\n' > "$t/p.md"
+printf 'INPUTS: /private/var/folders/ab/c_d123/T//octo-oc2-1/inputs\nClaude Code at /var/folders/ab/c_d123/T/x\nrule [/private/var/folders/ab/c_d123\\n end\n' > "$t/p.md"
 OCTO_API_KEY=test-key-not-real python3 "$root/agent/lib/harness.py" redact "$t/p.md"
 grep -q "var/folders" "$t/p.md" && fail "a temporary folder survived the redaction"
 grep -q 'INPUTS: $TMPDIR/octo-oc2-1/inputs' "$t/p.md" || fail "the redaction changed more than the folder"

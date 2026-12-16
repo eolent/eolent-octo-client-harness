@@ -1,0 +1,6 @@
+{"at":"2026-12-16T11:26:04.608Z","host":"api.anthropic.com","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T11:26:04.612Z","host":"api.anthropic.com","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T11:26:04.612Z","host":"api.anthropic.com","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T11:26:04.937Z","host":"api.anthropic.com","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T11:26:15.289Z","host":"api.nuget.org","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T11:26:15.462Z","host":"api.nuget.org","port":443,"allowed":true,"kind":"connect"}

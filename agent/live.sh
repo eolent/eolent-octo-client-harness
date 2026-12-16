@@ -23,7 +23,7 @@ suites="$root/suites/live"
 if [[ ${#files[@]} -eq 0 ]]; then read -r -a files <<< "$(cd "$suites" && ls ./*.hurl 2>/dev/null | sed 's#^\./##; s/\.hurl$//' | tr '\n' ' ')"; fi
 [[ ${#files[@]} -gt 0 ]] || { echo "live: no suite files yet"; exit 0; }
 export HOST="${HOST:-http://localhost:8000}"
-trap '(cd "$app" && bash dev/down.sh) >/dev/null 2>&1' EXIT
+trap '(cd "$app" && env -u OCTO_API_KEY -u OCTO_API_KEY_FILE bash dev/down.sh) >/dev/null 2>&1' EXIT
 (cd "$app" && env -u OCTO_API_KEY -u OCTO_API_KEY_FILE bash dev/up.sh) || { echo "live: dev/up.sh failed"; exit 1; }
 token="$(cd "$app" && env -u OCTO_API_KEY -u OCTO_API_KEY_FILE bash dev/token.sh)"
 SUPPLIER_KEY="$key" "$root/agent/lib/set-supplier.sh" "$HOST" "$token" "https://api.ventrata.com/octo" || exit 1

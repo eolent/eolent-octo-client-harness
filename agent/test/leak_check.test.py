@@ -54,5 +54,12 @@ class Redaction(unittest.TestCase):
         self.assertEqual(harness.redact("Authorization: Bearer " + VALUE), "Authorization: Bearer [redacted]")
         self.assertEqual(harness.redact('{"apiKey2": 1, "v": "%s"}' % VALUE), '{"apiKey2": 1, "v": "[OCTO_API_KEY]"}')
 
+class AccountNames(unittest.TestCase):
+    def test_whole_words_only(self):
+        sys.path.insert(0, lib)
+        import harness
+        os.environ["REDACT_NAMES"] = "claude"
+        self.assertEqual(harness.redact_account("claudeX -Users-claude-x /home/claude/a"), "claudeX -Users-user-x /home/user/a")
+
 if __name__ == "__main__":
     unittest.main()

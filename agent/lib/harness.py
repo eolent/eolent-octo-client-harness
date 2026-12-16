@@ -33,7 +33,9 @@ def redact_account(text: str) -> str:
     """Only what identifies the machine: the home folder and the account names."""
     text = text.replace(HOME, "~")
     for name in account_names():
-        text = re.sub(re.escape(name), "user", text, flags=re.IGNORECASE)
+        # whole words only: an account called "claude" must not turn "Claude Code" or a model id into "user"; a path such as
+        # -Users-<name>- or /home/<name>/ is still covered (the hyphen and the slash are not letters or digits)
+        text = re.sub(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", "user", text, flags=re.IGNORECASE)
     return text
 
 def octo_key() -> str:

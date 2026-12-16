@@ -28,6 +28,11 @@ python3 "$root/agent/test/leak_check.test.py" >/dev/null 2>&1 || fail "leak chec
 # the run files are redacted: the machine's temporary folder goes, the rest stays
 printf 'INPUTS: /private/var/folders/ab/c_d123/T//octo-oc2-1/inputs\nClaude Code at /var/folders/ab/c_d123/T/x\n' > "$t/p.md"
 OCTO_API_KEY=test-key-not-real python3 "$root/agent/lib/harness.py" redact "$t/p.md"
+printf 'dotnet at %s/.cache/dotnet/dotnet and /private/tmp/claude-501/x/y\n' "$root" >> "$t/p.md"
+OCTO_API_KEY=test-key-not-real python3 "$root/agent/lib/harness.py" redact "$t/p.md"
+grep -q "$root" "$t/p.md" && fail "the harness's folder survived the redaction"
+grep -q "claude-501" "$t/p.md" && fail "a per-user temporary folder survived the redaction"
+grep -q "<harness>/.cache/dotnet/dotnet" "$t/p.md" || fail "the harness's folder was not replaced by <harness>"
 grep -q "var/folders" "$t/p.md" && fail "a temporary folder survived the redaction"
 grep -q 'INPUTS: $TMPDIR/octo-oc2-1/inputs' "$t/p.md" || fail "the redaction changed more than the folder"
 grep -q "Claude Code" "$t/p.md" || fail "the redaction removed ordinary words"

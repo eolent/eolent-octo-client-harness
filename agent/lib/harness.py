@@ -34,6 +34,11 @@ def redact_account(text: str) -> str:
     text = text.replace(HOME, "~")
     # the machine's temporary folder (macOS /var/folders/<x>/<y>/T, with or without /private) names the machine too
     text = re.sub(r"(?:/private)?/var/folders/[^/\s\"']+/[^/\s\"']+/T/+", "$TMPDIR/", text)
+    # the harness's own folder (its .cache holds the source build) and a per-user temporary folder such as /private/tmp/claude-<uid>
+    harness = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+    for h in {harness, harness.replace("/private/", "/", 1) if harness.startswith("/private/") else harness}:
+        text = text.replace(h + "/", "<harness>/")
+    text = re.sub(r"(?:/private)?/tmp/claude-\d+/", "$TMPDIR/", text)
     tmp = os.environ.get("TMPDIR", "").rstrip("/")
     if len(tmp) > 4 and tmp not in ("/tmp", "/var/tmp"):
         text = text.replace(tmp + "/", "$TMPDIR/")

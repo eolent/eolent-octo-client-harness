@@ -1,10 +1,12 @@
 name: Leak check
 
 # Looks for the sandbox key's VALUE (never its shape) in what a pull request changes, its title, body and commit messages, and on main in
-# the whole tree and history. pull_request_target: the job runs the base branch's scripts and reads the pull request's files through the
-# API; it never checks out or runs the pull request's code, so the secret is safe to give it, a fork's pull request included.
+# the whole tree and history. A pull request is scanned on pull_request (GitHub restricts pull_request_target on public repositories by
+# default): the job checks out the base commit, runs its scanner, and reads the pull request's files through the API. The workflow
+# file itself is the pull request's (GitHub's rule for pull_request); the repository's writers can read the sandbox secret anyway. A fork's pull request gets no secret, so its scan stops as "not
+# checked" and a maintainer scans it locally (agent/lib/leak_check.py) before merging.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
@@ -17,17 +19,19 @@ jobs:
   leak:
     name: leak check
     runs-on: ubuntu-24.04
-    # GitHub checks an environment's branch rule against the pull request's head branch for pull_request_target, so the scan of a
-    # pull request uses leak-scan (no branch rule, the same secret); this job never runs the pull request's code, it reads it through the API.
+    # A pull request's scan runs for its head branch, which octo-sandbox's rule (main only) refuses, so it uses leak-scan (no branch rule,
+    # the same sandbox secret); the secret is the sandbox key, which may be read by the repository's writers but never committed.
     environment: ${{ github.event_name == 'push' && 'octo-sandbox' || 'leak-scan' }}
     steps:
       - uses: actions/checkout@v4
         with:
-          # the base branch (pull_request_target) or main (push); full history for the main scan
+          # the scanner of the BASE commit (a pull request's own copy of leak_check.py never runs with the secret), or main (push);
+          # the pull request's files are read through the API; full history for the main scan
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
           fetch-depth: ${{ github.event_name == 'push' && 0 || 1 }}
           persist-credentials: false
       - name: What the pull request changes
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           OCTO_API_KEY: ${{ secrets.OCTO_API_KEY }}

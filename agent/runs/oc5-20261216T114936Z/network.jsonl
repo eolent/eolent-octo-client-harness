@@ -1,0 +1,7 @@
+{"at":"2026-12-16T11:49:40.218Z","host":"api.anthropic.com","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T11:49:40.221Z","host":"api.anthropic.com","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T11:49:40.221Z","host":"api.anthropic.com","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T11:49:40.561Z","host":"api.anthropic.com","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T11:50:12.715Z","host":"registry.npmjs.org","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T12:04:10.713Z","host":"api.nuget.org","port":443,"allowed":true,"kind":"connect"}
+{"at":"2026-12-16T12:04:10.926Z","host":"api.nuget.org","port":443,"allowed":true,"kind":"connect"}

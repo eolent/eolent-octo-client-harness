@@ -32,7 +32,7 @@ def account_names():
 def redact_account(text: str) -> str:
     """Only what identifies the machine: the home folder and the account names."""
     # the machine's temporary folder (macOS /var/folders/<x>/<y>/T, with or without /private) names the machine too
-    text = re.sub(r"(?:/private)?/var/folders/[^/\s\"']+/[^/\s\"']+/T/+", "$TMPDIR/", text)
+    text = re.sub(r"(?:/private)?/var/folders/[^/\s\"'\\]+/[^/\s\"'\\]+(?:/T(?=[/\s\"'\\]|$))?/*", "$TMPDIR/", text)
     # the harness's own folder (its .cache holds the source build) and a per-user temporary folder such as /private/tmp/claude-<uid>
     harness = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     for h in {harness, harness.replace("/private/", "/", 1) if harness.startswith("/private/") else harness}:

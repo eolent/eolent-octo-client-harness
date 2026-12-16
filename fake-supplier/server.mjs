@@ -103,7 +103,8 @@ export function createFake({ key = "fake-key", pageSize = 100, now = () => new D
       entry.outcome = "error:FORBIDDEN";
       return fail(res, "FORBIDDEN", "The key is missing or wrong.");
     }
-    if (!req.headers["octo-capabilities"]) {
+    // The header must be there; an empty value (no capabilities) is allowed, as the documentation says.
+    if (req.headers["octo-capabilities"] === undefined) {
       entry.outcome = "error:BAD_REQUEST";
       return fail(res, "BAD_REQUEST", "Octo-Capabilities header is required.", { errorCode: "CAPABILITIES_REQUIRED" });
     }
@@ -124,10 +125,18 @@ export function createFake({ key = "fake-key", pageSize = 100, now = () => new D
     const no = (error, errorMessage) => ({ status: 400, body: { error, errorMessage } });
     let m;
     if (method === "GET" && path === "/products") {
+      // Cursor pagination as documented: the opaque Octo-Next-Page value comes back as `page`; a numbered page is refused.
+      const cursor = url.searchParams.get("page");
+      if (url.searchParams.has("perPage") || (cursor !== null && /^\d+$/.test(cursor))) return no("BAD_REQUEST", "Numbered pages are no longer supported.");
+      let start = 0;
+      if (cursor !== null) {
+        const m = /^p([0-9]+)$/.exec(Buffer.from(cursor, "base64url").toString("utf8"));
+        if (!m) return no("BAD_REQUEST", "Unknown page cursor.");
+        start = Number(m[1]);
+      }
       const limit = Math.min(Number(url.searchParams.get("limit") ?? pageSize), 100, pageSize);
-      const start = Number(url.searchParams.get("cursor") ?? 0);
       const page = products.slice(start, start + limit).map(publicProduct);
-      const headers = start + limit < products.length ? { "Octo-Next-Page": String(start + limit) } : {};
+      const headers = start + limit < products.length ? { "Octo-Next-Page": Buffer.from(`p${start + limit}`).toString("base64url") } : {};
       return ok(page, headers);
     }
     if (method === "GET" && (m = path.match(/^\/products\/([^/]+)$/))) {
@@ -263,7 +272,20 @@ export function createFake({ key = "fake-key", pageSize = 100, now = () => new D
       products = structuredClone(seedProducts);
       return send(res, 200, { reset: true });
     }
-    if (req.method === "GET" && path === "/__fake/log") return send(res, 200, log);
+    // The log, optionally only the requests of one method and path (?method=POST&path=/bookings): always an array.
+    if (req.method === "GET" && path === "/__fake/log") {
+      const q = new URL(req.url, "http://fake").searchParams;
+      return send(res, 200, log.filter((e) => (!q.get("method") || e.method === q.get("method")) && (!q.get("path") || e.path === q.get("path"))));
+    }
+    // Counts for the checks every suite makes: requests without the right key, without the capabilities header, without Octo-Env.
+    if (req.method === "GET" && path === "/__fake/log/summary") {
+      return send(res, 200, {
+        total: log.length,
+        wrongKey: log.filter((e) => e.headers.authorization !== "Bearer <key>").length,
+        noCapabilities: log.filter((e) => e.headers["octo-capabilities"] === null).length,
+        noTestMode: log.filter((e) => e.headers["octo-env"] !== "test").length,
+      });
+    }
     if (req.method === "POST" && path === "/__fake/fail") {
       const f = { times: 1, ...input };
       if (!["error", "timeout", "drop"].includes(f.mode)) return send(res, 400, { error: "mode is error, timeout or drop" });

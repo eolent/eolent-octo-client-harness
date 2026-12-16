@@ -32,6 +32,11 @@ def account_names():
 def redact_account(text: str) -> str:
     """Only what identifies the machine: the home folder and the account names."""
     text = text.replace(HOME, "~")
+    # the machine's temporary folder (macOS /var/folders/<x>/<y>/T, with or without /private) names the machine too
+    text = re.sub(r"(?:/private)?/var/folders/[^/\s\"']+/[^/\s\"']+/T/+", "$TMPDIR/", text)
+    tmp = os.environ.get("TMPDIR", "").rstrip("/")
+    if len(tmp) > 4 and tmp not in ("/tmp", "/var/tmp"):
+        text = text.replace(tmp + "/", "$TMPDIR/")
     for name in account_names():
         # whole words only: an account called "claude" must not turn "Claude Code" or a model id into "user"; a path such as
         # -Users-<name>- or /home/<name>/ is still covered (the hyphen and the slash are not letters or digits)
@@ -158,11 +163,17 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("drive"); d.add_argument("--run"); d.add_argument("--raw", required=True); d.add_argument("--cwd", required=True); d.add_argument("--timeout", type=int, default=7200)
     f = sub.add_parser("finish"); f.add_argument("--run", required=True); f.add_argument("--raw", required=True)
+    r = sub.add_parser("redact"); r.add_argument("files", nargs="+")
     argv = sys.argv[1:]
     cmd = []
     if "--" in argv:
         i = argv.index("--"); cmd = argv[i + 1:]; argv = argv[:i]
     a = ap.parse_args(argv)
+    if a.cmd == "redact":
+        for p in a.files:
+            s = open(p, encoding="utf-8").read()
+            open(p, "w", encoding="utf-8").write(redact(s))
+        return 0
     return drive(a, cmd) if a.cmd == "drive" else finish(a)
 
 if __name__ == "__main__":

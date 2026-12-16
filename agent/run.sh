@@ -52,7 +52,7 @@ ln -sf "$root/fake-supplier/fake-supplier.sh" "$base/bin/fake-supplier"
 
 files="$(cat "$root/agent/stages/$stage.files" 2>/dev/null | tr '\n' ' ')"
 printf '{ "mcpServers": { "eolent": { "command": "%s", "args": ["mcp"] } } }\n' "$base/tools/eolent" > "$base/mcp.json"
-{ echo "INPUTS: $inputs"; echo "STAGE: $stage"; echo "ORACLE FILES: $files"; echo; cat "$root/agent/brief.md"; echo; cat "$root/agent/stages/$stage.md"; } > "$run/prompt.md"
+{ echo "INPUTS: $inputs"; echo "STAGE: $stage"; echo "ORACLE FILES: $files"; [[ "${EOLENT_FROM:-}" == source ]] && echo "EOLENT: $EOLENT_VERSION, built from an unreleased commit into a local package feed (already configured); it is not on nuget.org, and other Eolent versions in the NuGet cache are not the one you use."; echo; cat "$root/agent/brief.md"; echo; cat "$root/agent/stages/$stage.md"; } > "$run/prompt.md"
 
 # The allow-list proxy, logged into the run's folder.
 proxy_log="$run/network.jsonl"; : > "$proxy_log"
@@ -95,7 +95,8 @@ env -i HOME="$HOME" USER="${USER:-}" DOTNET_CLI_TELEMETRY_OPTOUT=1 TMPDIR="${TMP
   --tools "Bash,Read,Write,Edit,Glob,Grep" --allowedTools "Bash" "Read" "Write" "Edit" "Glob" "Grep" "mcp__eolent" \
   --permission-mode bypassPermissions --add-dir "$inputs" --max-budget-usd "$budget" || true
 python3 "$root/agent/lib/harness.py" finish --run "$run" --raw "$raw"
-tar -C "$base" --exclude=bin --exclude=obj --exclude=node_modules --exclude=.git --exclude=dist -czf "$run/work.tar.gz" work
+python3 "$root/agent/lib/harness.py" redact "$run/prompt.md"
+tar -C "$base" --exclude=bin --exclude=obj --exclude=node_modules --exclude=.git --exclude=dist --exclude=.run --exclude='*.log' -czf "$run/work.tar.gz" work
 for f in FINDINGS.md NOTES.md; do [[ -f "$work/$f" ]] && cp "$work/$f" "$run/$f"; done
 # A run whose files hold the key is not kept: the scan reads the value from this shell, never from the agent's.
 code=0; python3 "$root/agent/lib/leak_check.py" "$run" || code=$?

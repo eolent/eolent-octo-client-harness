@@ -1,0 +1,29 @@
+{
+  "flagged": [
+    {
+      "tool": "mcp__eolent__add_client",
+      "url": "https://api.ventrata.com/octo"
+    },
+    {
+      "tool": "Write",
+      "url": "https://supplier.test/octo/\\"
+    },
+    {
+      "tool": "Write",
+      "url": "https://supplier.test/octo/products?limit=100\\"
+    },
+    {
+      "tool": "Write",
+      "url": "https://supplier.test/octo/products?limit=100&page=cursor%2F2%2Bx\\"
+    },
+    {
+      "tool": "Bash",
+      "url": "https://supplier.test/octo/products?limit=100&page=cursor%2F2%2Bx\\"
+    },
+    {
+      "tool": "Bash",
+      "url": "https://supplier.test/octo/products?limit=100&page=cursor%2F2%2Bx&cursor=cursor%2F2%2Bx\\"
+    }
+  ],
+  "note": "Tool calls that name a URL outside the allowed hosts, or use a web tool. A non-empty list is read by the reviewer; it is not proof of a violation."
+}

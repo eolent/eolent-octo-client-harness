@@ -27,6 +27,8 @@ test("every request needs the key and the capabilities header, and every error i
   const noCapabilities = await call("GET", "/products", null, { Authorization: "Bearer fake-key" });
   assert.equal(noCapabilities.status, 400);
   assert.equal(noCapabilities.body.errorCode, "CAPABILITIES_REQUIRED");
+  // an empty header (no capabilities) is allowed
+  assert.equal((await call("GET", "/products", null, { Authorization: "Bearer fake-key", "Octo-Capabilities": "" })).status, 200);
 });
 
 test("products come in pages with the cursor in Octo-Next-Page", async () => {
@@ -34,9 +36,11 @@ test("products come in pages with the cursor in Octo-Next-Page", async () => {
   assert.equal(first.body.length, 2);
   const cursor = first.headers.get("octo-next-page");
   assert.ok(cursor);
-  const second = await call("GET", `/products?cursor=${cursor}`);
+  const second = await call("GET", `/products?page=${encodeURIComponent(cursor)}`);
   assert.equal(second.body.length, 1);
   assert.equal(second.headers.get("octo-next-page"), null);
+  // a numbered page is refused, as the documentation says
+  assert.equal((await call("GET", "/products?page=1")).status, 400);
   assert.deepEqual(first.body[0].options[0].units.map((u) => u.id), ["ADULT", "CHILD"]);
   assert.equal(first.body[0].options[0].id, "DEFAULT");
 });
@@ -104,4 +108,14 @@ test("told to time out, the fake answers nothing and does nothing", async () => 
   const uuid = crypto.randomUUID();
   await assert.rejects(call("POST", "/bookings", { uuid, productId: P1, optionId: "DEFAULT", availabilityId: `${day}T09:00:00+01:00`, unitItems: [{ unitId: "ADULT" }] }));
   assert.equal((await call("GET", `/bookings/${uuid}`)).body.error, "INVALID_BOOKING_UUID");
+});
+
+test("the log can be filtered by method and path, and summarised", async () => {
+  await call("GET", "/products");
+  await call("GET", "/products", null, { "Octo-Capabilities": "octo/pricing" });
+  const products = (await call("GET", "/__fake/log?method=GET&path=/products")).body;
+  assert.equal(products.length, 2);
+  assert.deepEqual((await call("GET", "/__fake/log?method=POST&path=/bookings")).body, []);
+  const summary = (await call("GET", "/__fake/log/summary")).body;
+  assert.deepEqual(summary, { total: 2, wrongKey: 1, noCapabilities: 0, noTestMode: 2 });
 });

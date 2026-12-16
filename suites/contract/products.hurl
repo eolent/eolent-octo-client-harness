@@ -15,39 +15,44 @@ GET {{host}}/api/v1/products?limit=50
 Authorization: Bearer {{token}}
 HTTP 200
 [Captures]
-harbour: jsonpath "$.items[?(@.supplierId == 'c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0001')].id" nth 0
-castle: jsonpath "$.items[?(@.supplierId == 'c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0002')].id" nth 0
+harbour: jsonpath "$.items[?(@.supplierId == 'c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0001')].id"
+castle: jsonpath "$.items[?(@.supplierId == 'c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0002')].id"
 [Asserts]
 jsonpath "$.items" count == 3
-jsonpath "$.items[?(@.supplierId == 'c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0001')].name" includes "Harbour walk"
-jsonpath "$.items[?(@.supplierId == 'c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0002')].timeZone" includes "Asia/Tokyo"
-jsonpath "$.items[?(@.supplierId == 'c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0003')].defaultCurrency" includes "USD"
+jsonpath "$.items[?(@.supplierId == 'c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0001')].name" == "Harbour walk"
+jsonpath "$.items[?(@.supplierId == 'c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0002')].timeZone" == "Asia/Tokyo"
+jsonpath "$.items[?(@.supplierId == 'c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0003')].defaultCurrency" == "USD"
 
 # options keep the supplier's ids as strings (DEFAULT, MORNING, EVENING)
 GET {{host}}/api/v1/productoptions?filter[productId]={{castle}}&limit=50
 Authorization: Bearer {{token}}
 HTTP 200
 [Captures]
-evening: jsonpath "$.items[?(@.supplierId == 'EVENING')].id" nth 0
+evening: jsonpath "$.items[?(@.supplierId == 'EVENING')].id"
 [Asserts]
 jsonpath "$.items" count == 2
-jsonpath "$.items[*].supplierId" includes "MORNING"
-jsonpath "$.items[*].supplierId" includes "EVENING"
+jsonpath "$.items[*].supplierId" contains "MORNING"
+jsonpath "$.items[*].supplierId" contains "EVENING"
 
 GET {{host}}/api/v1/productunits?filter[productOptionId]={{evening}}&limit=50
 Authorization: Bearer {{token}}
 HTTP 200
 [Asserts]
 jsonpath "$.items" count == 2
-jsonpath "$.items[*].type" includes "FAMILY"
+jsonpath "$.items[*].type" contains "FAMILY"
 
 # every call carried the key and the capabilities header; both pages were read
-GET {{fake}}/__fake/log
+GET {{fake}}/__fake/log?method=GET&path=/products
 HTTP 200
 [Asserts]
-jsonpath "$[?(@.path == '/products')]" count >= 2
-jsonpath "$[?(@.headers.authorization != 'Bearer <key>')]" count == 0
-jsonpath "$[?(@.headers.octo-capabilities == null)]" count == 0
+jsonpath "$" count >= 2
+
+GET {{fake}}/__fake/log/summary
+HTTP 200
+[Asserts]
+jsonpath "$.wrongKey" == 0
+jsonpath "$.noCapabilities" == 0
+jsonpath "$.noTestMode" == 0
 
 # a second sync with nothing changed adds and removes nothing
 POST {{host}}/api/v1/products/actions/sync
@@ -82,8 +87,8 @@ Authorization: Bearer {{token}}
 HTTP 200
 [Asserts]
 jsonpath "$.items" count == 2
-jsonpath "$.items[*].name" includes "Harbour walk at dawn"
-jsonpath "$.items[*].supplierId" not includes "c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0003"
+jsonpath "$.items[*].name" contains "Harbour walk at dawn"
+jsonpath "$.items[*].supplierId" not contains "c4a3a1de-6f3b-4f7e-9a0e-0d6f1a0b0003"
 
 # the option EVENING of Castle tour is gone with its units
 GET {{host}}/api/v1/productoptions?filter[productId]={{castle}}&limit=50

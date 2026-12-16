@@ -23,7 +23,7 @@ Anything you need and cannot find in these is a **finding**: write it in `FINDIN
 
 ## What is decided (you may deviate if the suites and the checks still hold; write each deviation in `NOTES.md`)
 
-1. **The application** is `OctoClient`, made with Eolent's `new_application` with a web project, a single deployment (one tenant, hub ADR 0017), one supplier connection. One module `Octo` holds the mirror and the bookings.
+1. **The application** is `OctoClient`, made with Eolent's `new_application` (the web project is added in the screens stage), a single deployment (one tenant, hub ADR 0017), one supplier connection. One module `Octo` holds the mirror and the bookings.
 2. **The entities and their routes.** The suites call these routes; the generator makes the list, get, create and update ones:
 
    | Entity | Route | Written by | Fields the suites read |
@@ -35,7 +35,7 @@ Anything you need and cannot find in these is a **finding**: write it in `FINDIN
    | `Booking` | `/api/v1/bookings` | create (a draft) and the actions below | `uuid`, `status`, `supplierStatus`, `supplierReference`, `availabilitySlotId`, `resellerReference`, `utcExpiresAt`, `lastError` |
    | `BookingUnitItem` | `/api/v1/bookingunititems` (filter `bookingId`) | create while the booking is a draft | `bookingId`, `productUnitId` |
 
-   Supplier identifiers are stored as the supplier sends them, as strings, and never parsed.
+   A list filter is the generated one, `?filter[productId]=<id>`. Supplier identifiers are stored as the supplier sends them, as strings, and never parsed.
 3. **Actions** (each an operation of the module with its own permission, each answering `200` with the record it changed, or the counts):
    - `POST /api/v1/products/actions/sync`: runs the product sync now and answers `{ "added", "updated", "removed" }`. A product the supplier no longer lists is removed from the mirror with its options and units.
    - `POST /api/v1/productoptions/{productOptionId}/actions/refresh-availability` with `{ "days": n }` (optional, default the setting): reads the availability of that option from today and replaces the option's slots in that window; answers `{ "slots": n }`.

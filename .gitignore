@@ -1,0 +1,9 @@
+# fetched inputs and tools of a run; raw (unredacted) transcripts never leave the machine, the redacted ones are committed under agent/runs/
+.cache/
+agent/raw/
+node_modules/
+__pycache__/
+bin/
+obj/
+.env
+.env.*

@@ -1,0 +1,5 @@
+{"at": "2026-12-16T20:44:02+0100", "files": ["--help"], "status": "startup-failed", "seconds": 0}
+{"at": "2026-12-16T21:13:53+0100", "files": ["products", "products-failures", "availability", "bookings", "bookings-failures"], "status": "red", "seconds": 9, "executed": 5, "succeeded": 4, "failed": 1}
+{"at": "2026-12-16T21:14:18+0100", "files": ["products", "products-failures", "availability", "bookings", "bookings-failures"], "status": "green", "seconds": 9, "executed": 5, "succeeded": 5, "failed": 0}
+{"at": "2026-12-16T21:21:09+0100", "files": ["products", "products-failures", "availability", "bookings", "bookings-failures", "web"], "status": "green", "seconds": 16, "executed": 5, "succeeded": 5, "failed": 0}
+{"at": "2026-12-16T21:26:25+0100", "files": ["products", "products-failures", "availability", "bookings", "bookings-failures", "web"], "status": "green", "seconds": 16, "executed": 5, "succeeded": 5, "failed": 0}

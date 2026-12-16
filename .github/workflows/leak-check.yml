@@ -2,7 +2,8 @@ name: Leak check
 
 # Looks for the sandbox key's VALUE (never its shape) in what a pull request changes, its title, body and commit messages, and on main in
 # the whole tree and history. A pull request is scanned on pull_request (GitHub restricts pull_request_target on public repositories by
-# default): the job reads the pull request's files through the API. A fork's pull request gets no secret, so its scan stops as "not
+# default): the job checks out the base commit, runs its scanner, and reads the pull request's files through the API. The workflow
+# file itself is the pull request's (GitHub's rule for pull_request); the repository's writers can read the sandbox secret anyway. A fork's pull request gets no secret, so its scan stops as "not
 # checked" and a maintainer scans it locally (agent/lib/leak_check.py) before merging.
 on:
   pull_request:
@@ -24,7 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # the pull request's merge commit (pull_request) or main (push); full history for the main scan
+          # the scanner of the BASE commit (a pull request's own copy of leak_check.py never runs with the secret), or main (push);
+          # the pull request's files are read through the API; full history for the main scan
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
           fetch-depth: ${{ github.event_name == 'push' && 0 || 1 }}
           persist-credentials: false
       - name: What the pull request changes

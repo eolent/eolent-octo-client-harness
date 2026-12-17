@@ -1,0 +1,45 @@
+name: Live
+
+# The live suite (suites/live) against Ventrata's sandbox, with the application of eolent-dotnet-octo-client's main. Only on main and by
+# hand: the environment octo-sandbox holds the sandbox key and allows main only, so a pull request never runs it. The key reaches the
+# application once, through agent/lib/set-supplier.sh; the application's own scripts never see it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    name: live suite
+    runs-on: ubuntu-24.04
+    environment: octo-sandbox
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: eolent/eolent-dotnet-octo-client
+          path: .app
+      - name: Install hurl
+        run: |
+          curl -sSfLO https://github.com/Orange-OpenSource/hurl/releases/download/8.1.0/hurl_8.1.0_amd64.deb
+          sudo apt-get install -y ./hurl_8.1.0_amd64.deb >/dev/null
+          hurl --version | head -n 1
+      - name: Build Eolent from source
+        run: build/pack-eolent.sh
+      - name: Run the live suite
+        env:
+          OCTO_API_KEY: ${{ secrets.OCTO_API_KEY }}
+          NO_WEB: "1"
+        run: |
+          source .cache/eolent-env.sh
+          # Eolent packed from source never hashes like the application's lock files (the package stores its files' times).
+          (cd .app && dotnet restore OctoClient.slnx --force-evaluate >/dev/null)
+          agent/live.sh --app .app

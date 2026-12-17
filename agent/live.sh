@@ -3,7 +3,8 @@
 # never on a pull request. The key comes from OCTO_API_KEY, else from the file OCTO_API_KEY_FILE (default ~/.config/octo/sandbox-key,
 # outside every repository). The application's own scripts (dev/up.sh, dev/token.sh, written by the agent) never see it: they run with an
 # environment without it, and the harness's agent/lib/set-supplier.sh sends it once to the application's settings API.
-# Every booking the suite makes carries the reseller reference prefix "oc-live-" and is cancelled before the suite ends (suites/live/zz-cleanup.hurl).
+# Every booking the suite makes carries the reseller reference prefix "oc-live-"; whatever of them is still held or confirmed when the
+# suite ends is cancelled through the application (cleanup below), so the sandbox keeps none.
 # Usage: agent/live.sh --app <folder> [file ...]
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,11 +27,18 @@ export HOST="${HOST:-http://localhost:8000}"
 trap '(cd "$app" && env -u OCTO_API_KEY -u OCTO_API_KEY_FILE bash dev/down.sh) >/dev/null 2>&1' EXIT
 (cd "$app" && env -u OCTO_API_KEY -u OCTO_API_KEY_FILE bash dev/up.sh) || { echo "live: dev/up.sh failed"; exit 1; }
 token="$(cd "$app" && env -u OCTO_API_KEY -u OCTO_API_KEY_FILE bash dev/token.sh)"
-SUPPLIER_KEY="$key" "$root/agent/lib/set-supplier.sh" "$HOST" "$token" "https://api.ventrata.com/octo" || exit 1
+# Ventrata refuses a request with an empty Octo-Capabilities header, the application's default: the suite asks for octo/pricing.
+SUPPLIER_KEY="$key" SUPPLIER_CAPABILITIES="octo/pricing" "$root/agent/lib/set-supplier.sh" "$HOST" "$token" "https://api.ventrata.com/octo" || exit 1
 unset key
 paths=(); for f in "${files[@]}"; do paths+=("$suites/${f%.hurl}.hurl"); done
-# zz-cleanup runs last even when a scenario failed: no booking of the suite is left on hold or confirmed.
 hurl --test --jobs 1 --error-format long --variable "host=$HOST" --secret "token=$token" --variable "uid=$(date +%s)$$" "${paths[@]}"
 code=$?
-[[ -f "$suites/zz-cleanup.hurl" ]] && hurl --test --variable "host=$HOST" --secret "token=$token" "$suites/zz-cleanup.hurl" >/dev/null 2>&1
-exit $code
+# The cleanup runs even when a scenario failed: no booking of the suite is left on hold or confirmed at the sandbox.
+left=0
+for id in $(curl -s "$HOST/api/v1/bookings?limit=100" -H "Authorization: Bearer $token" \
+  | jq -r '.items[] | select((.resellerReference // "") | startswith("oc-live-")) | select(.status == "OnHold" or .status == "Confirmed") | .id'); do
+  status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$HOST/api/v1/bookings/$id/actions/cancel" -H "Authorization: Bearer $token" \
+    -H 'Content-Type: application/json' -d '{"reason": "live suite cleanup"}')"
+  [[ "$status" == 2* ]] || { echo "live: cleanup could not cancel booking $id ($status)"; left=1; }
+done
+[[ $code -eq 0 && $left -eq 0 ]] || exit 1

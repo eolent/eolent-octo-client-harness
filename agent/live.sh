@@ -34,9 +34,19 @@ paths=(); for f in "${files[@]}"; do paths+=("$suites/${f%.hurl}.hurl"); done
 hurl --test --jobs 1 --error-format long --variable "host=$HOST" --secret "token=$token" --variable "uid=$(date +%s)$$" "${paths[@]}"
 code=$?
 # The cleanup runs even when a scenario failed: no booking of the suite is left on hold or confirmed at the sandbox.
+# Every page of the bookings is read (cursor, nextCursor); a page that cannot be read fails the run, never skips the cleanup.
+ids=(); cursor=""
+while :; do
+  page="$(curl -sf "$HOST/api/v1/bookings?limit=100${cursor:+&cursor=$cursor}" -H "Authorization: Bearer $token")" \
+    && found="$(jq -r '.items[] | select((.resellerReference // "") | startswith("oc-live-")) | select(.status == "OnHold" or .status == "Confirmed") | .id' <<< "$page")" \
+    || { echo "live: cleanup could not list the bookings"; exit 1; }
+  # shellcheck disable=SC2206 # the ids are UUIDs, one a line
+  ids+=($found)
+  cursor="$(jq -r '.nextCursor // empty | @uri' <<< "$page")"
+  [[ -n "$cursor" ]] || break
+done
 left=0
-for id in $(curl -s "$HOST/api/v1/bookings?limit=100" -H "Authorization: Bearer $token" \
-  | jq -r '.items[] | select((.resellerReference // "") | startswith("oc-live-")) | select(.status == "OnHold" or .status == "Confirmed") | .id'); do
+for id in ${ids[@]+"${ids[@]}"}; do
   status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$HOST/api/v1/bookings/$id/actions/cancel" -H "Authorization: Bearer $token" \
     -H 'Content-Type: application/json' -d '{"reason": "live suite cleanup"}')"
   [[ "$status" == 2* ]] || { echo "live: cleanup could not cancel booking $id ($status)"; left=1; }

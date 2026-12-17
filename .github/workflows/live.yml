@@ -34,12 +34,16 @@ jobs:
           hurl --version | head -n 1
       - name: Build Eolent from source
         run: build/pack-eolent.sh
+      # The restore evaluates the application's own build files, so it runs in a step of its own, without the key.
+      - name: Restore the application
+        run: |
+          source .cache/eolent-env.sh
+          # Eolent packed from source never hashes like the application's lock files (the package stores its files' times).
+          (cd .app && dotnet restore OctoClient.slnx --force-evaluate >/dev/null)
       - name: Run the live suite
         env:
           OCTO_API_KEY: ${{ secrets.OCTO_API_KEY }}
           NO_WEB: "1"
         run: |
           source .cache/eolent-env.sh
-          # Eolent packed from source never hashes like the application's lock files (the package stores its files' times).
-          (cd .app && dotnet restore OctoClient.slnx --force-evaluate >/dev/null)
           agent/live.sh --app .app
